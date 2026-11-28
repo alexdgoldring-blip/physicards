@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PhysiCards</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1edff;--card:#fff;--ink:#1c1347;--mut:#6a5f9a;--pri:#6c4cff;--pink:#ff4d8d;--teal:#0f9d8c;--yel:#ffc93c;--bad:#e0334a;--line:#d9d0ff;--f:'Fredoka',system-ui,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#150f33;--card:#241a52;--ink:#f3efff;--mut:#b2a7e6;--line:#3b2f78;--pri:#9a82ff;--teal:#2cd5c0;--bad:#ff6b7d}}
+:root[data-theme="dark"]{--bg:#150f33;--card:#241a52;--ink:#f3efff;--mut:#b2a7e6;--line:#3b2f78;--pri:#9a82ff;--teal:#2cd5c0;--bad:#ff6b7d}
+html,body{margin:0}body{background:var(--bg);color:var(--ink);font-family:var(--f);font-size:17px;line-height:1.45}
+main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+h1{font-size:30px;margin:0;color:var(--pri)}h2{font-size:19px;margin:20px 0 8px}
+.top{display:flex;align-items:center;justify-content:space-between}
+.ic{background:var(--card);border:2px solid var(--line);border-radius:12px;font:inherit;color:var(--ink);padding:6px 10px;margin-left:6px;cursor:pointer}
+.box{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin-top:12px}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font:600 18px var(--f);background:var(--pri);color:#fff;cursor:pointer;margin-top:10px}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}.btn.pk{background:var(--pink)}.btn.ye{background:var(--yel);color:#1c1347}
+.btn:focus-visible,.ic:focus-visible,.seg button:focus-visible,.tp:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 6px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--yel))}
+.tp{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;padding:10px 0;cursor:pointer}
+.tp small{color:var(--mut)}.tp.off{opacity:.45}
+.big{font-size:26px;font-weight:600;text-align:center;padding:26px 8px}.q{color:var(--mut);text-align:center}
+.opt{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:8px;font:inherit;cursor:pointer}
+.opt.ok{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 22%,var(--card))}.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 20%,var(--card))}
+input{width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin-top:8px}
+.ans{border-left:6px solid var(--teal);padding:4px 12px;margin-top:12px}.mut{color:var(--mut)}
+.bd span{display:inline-block;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:4px 10px;margin:4px 4px 0 0;font-size:15px}
+#cf{position:fixed;inset:0;pointer-events:none;display:none;z-index:9}
+#ts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;z-index:10;display:none;max-width:90%}
+</style></head><body>
+<canvas id="cf"></canvas><div id="ts" role="status"></div><main id="app"></main>
+<script>
+const RAW=`Measurements & practicals|Accuracy|How close a measurement is to the true value|—|Systematic errors reduce accuracy.|close;true
+Measurements & practicals|Precision|How close repeated measurements are to each other|—|Precise does not mean accurate.|close;repeated
+Measurements & practicals|Resolution|The smallest change in a quantity that an instrument can detect|—|Not the same as uncertainty.|smallest;change
+Measurements & practicals|Systematic error|An error that shifts all readings by the same amount in the same direction|—|Repeating does not remove it, e.g. zero error.|same;direction
+Measurements & practicals|Random error|An error that makes readings scatter unpredictably either side of the true value|—|Reduced by repeating and averaging.|scatter;either
+Measurements & practicals|Percentage uncertainty|Absolute uncertainty divided by the measured value, × 100|%|Add percentage uncertainties when multiplying or dividing.|uncertainty;value;100
+Particles & quantum|Isotopes|Atoms of the same element with the same number of protons but different numbers of neutrons|—|Same Z, different N.|protons;neutrons;different
+Particles & quantum|Specific charge|The charge of a particle per unit mass|C kg⁻¹|Charge ÷ mass.|charge;mass
+Particles & quantum|Hadron|A particle that experiences the strong interaction|—|Baryons and mesons are hadrons.|strong
+Particles & quantum|Lepton|A fundamental particle that does not experience the strong interaction|—|E.g. electron and neutrino.|not;strong
+Particles & quantum|Annihilation|A particle and its antiparticle meet and their mass is converted to energy as photons|—|Two photons conserve momentum.|antiparticle;energy;photon
+Particles & quantum|Photoelectric effect|Emission of electrons from a metal surface when light above a threshold frequency shines on it|—|Intensity changes the number of electrons, not their energy.|electrons;surface;threshold
+Particles & quantum|Work function|The minimum energy needed to remove an electron from the surface of a metal|J|hf = φ + KEmax.|minimum;energy;electron
+Particles & quantum|Threshold frequency|The minimum frequency of light that causes photoelectric emission|Hz|Below it, no electrons however bright the light.|minimum;frequency
+Waves & optics|Progressive wave|A wave that transfers energy from one place to another without transferring matter|—|Say energy, not matter.|energy;without;matter
+Waves & optics|Coherence|Waves with the same frequency and a constant phase difference|—|Needed for a clear interference pattern.|frequency;constant;phase
+Waves & optics|Path difference|The difference in the distance travelled by two waves from their sources to a point|m|Constructive interference at nλ.|difference;distance
+Waves & optics|Diffraction|The spreading of waves as they pass through a gap or around an obstacle|—|Greatest when gap is about one wavelength.|spread;gap
+Waves & optics|Superposition|When waves meet, the resultant displacement is the sum of the individual displacements|—|Displacements add as vectors.|sum;displacement
+Waves & optics|Critical angle|The angle of incidence in the denser medium at which the angle of refraction is 90°|°|Total internal reflection beyond it.|incidence;denser;90
+Waves & optics|Stationary wave|A wave formed by superposition of two progressive waves of the same frequency travelling in opposite directions|—|Nodes and antinodes, no net energy transfer.|superposition;same frequency;opposite
+Mechanics & materials|Displacement|Distance moved in a particular direction|m|A vector, unlike distance.|distance;direction
+Mechanics & materials|Newton’s first law|An object stays at rest or moves at constant velocity unless acted on by a resultant force|—|Zero resultant force means no acceleration.|resultant;constant velocity
+Mechanics & materials|Moment|Force multiplied by the perpendicular distance from the pivot|N m|Perpendicular, not just any distance.|force;perpendicular;pivot
+Mechanics & materials|Work done|Force multiplied by the distance moved in the direction of the force|J|Use the component along the motion.|force;distance;direction
+Mechanics & materials|Power|The rate of doing work or transferring energy|W|P = W/t.|rate;work
+Mechanics & materials|Hooke’s law|Extension is directly proportional to the force applied, up to the limit of proportionality|—|Straight line through the origin.|extension;proportional;limit
+Mechanics & materials|Young modulus|Tensile stress divided by tensile strain|Pa|Gradient of a stress–strain graph.|stress;strain
+Mechanics & materials|Elastic limit|The point beyond which a material does not return to its original length when the force is removed|—|Past it, deformation is plastic.|beyond;original
+Electricity|Current|The rate of flow of charge|A|I = ΔQ/Δt.|rate;charge
+Electricity|Potential difference|The energy transferred per unit charge between two points|V|Energy per coulomb.|energy;charge
+Electricity|EMF|The energy transferred to each unit of charge by a source|V|Chemical to electrical in a cell.|energy;charge;source
+Electricity|Resistance|Potential difference divided by current|Ω|R = V/I.|potential difference;current
+Electricity|Internal resistance|The resistance of the source itself, which causes lost volts|Ω|ε = I(R + r).|resistance;source
+Maths skills|Gradient|Change in y divided by change in x on a graph|—|Use a large triangle.|change;y;x
+Maths skills|Logarithmic scale|A scale where each equal step multiplies the value by a constant factor|—|Used when data spans many powers of ten.|multiplies;factor
+Maths skills|Order of magnitude|The power of ten closest to a value|—|3 × 10⁴ is order 10⁴.|power;ten
+Key equations|v = u + at|Final velocity = initial velocity + acceleration × time|m s⁻¹|Constant acceleration only.|velocity;acceleration;time
+Key equations|E = hf|Photon energy = Planck constant × frequency|J|Higher frequency means more energy.|planck;frequency
+Key equations|V = IR|Potential difference = current × resistance|V|Ohmic conductors at constant temperature.|current;resistance
+Nuclear physics|Radioactive decay|The random, spontaneous disintegration of an unstable nucleus, emitting radiation|—|Cannot be predicted or changed by temperature or pressure.|random;spontaneous;unstable
+Nuclear physics|Alpha particle|A helium nucleus (2 protons and 2 neutrons) emitted from an unstable nucleus|—|Strongly ionising, stopped by paper.|helium;nucleus
+Nuclear physics|Beta-minus particle|A high-energy electron emitted when a neutron changes into a proton|—|An antineutrino is emitted too.|electron;neutron;proton
+Nuclear physics|Beta-plus particle|A positron emitted when a proton changes into a neutron|—|A neutrino is emitted too.|positron;proton;neutron
+Nuclear physics|Gamma ray|High-energy electromagnetic radiation emitted from an excited nucleus|—|Weakly ionising and very penetrating.|electromagnetic;nucleus
+Nuclear physics|Background radiation|Ionising radiation that is always present from natural and artificial sources|—|Subtract it from count rate readings.|always;natural
+Nuclear physics|Decay constant|The probability of a nucleus decaying per unit time|s⁻¹|λ in A = λN.|probability;time
+Nuclear physics|Half-life|The time taken for half of the unstable nuclei in a sample to decay|s|Also the time for the activity to halve.|time;half;nuclei
+Nuclear physics|Activity|The number of nuclei in a sample that decay each second|Bq|A = λN.|decay;second
+Nuclear physics|Becquerel|The unit of activity, equal to one decay per second|Bq|1 Bq = 1 s⁻¹.|decay;second
+Nuclear physics|Nuclear radius|The size of a nucleus, which depends on its nucleon number as R = r₀A^(1/3)|m|About 10⁻¹⁵ m.|size;nucleon
+Nuclear physics|Nuclear density|The mass of a nucleus divided by its volume, about 10¹⁷ kg m⁻³ and the same for all nuclei|kg m⁻³|Almost all of an atom’s mass is in the nucleus.|mass;volume;same
+Nuclear physics|Rutherford scattering|Firing alpha particles at thin gold foil, where a few are deflected through large angles|—|Showed a small, dense, positive nucleus.|alpha;gold;angle
+Nuclear physics|Distance of closest approach|The distance at which an alpha particle momentarily stops as its kinetic energy becomes electric potential energy|m|Gives an upper limit for the nuclear radius.|kinetic;potential
+Nuclear physics|Mass defect|The difference between the mass of the separate nucleons and the mass of the nucleus|kg or u|The missing mass becomes binding energy.|difference;mass;nucleons
+Nuclear physics|Binding energy|The energy needed to separate a nucleus into its individual nucleons|J or MeV|Equal to mass defect × c².|energy;separate;nucleons
+Nuclear physics|Binding energy per nucleon|The binding energy of a nucleus divided by its number of nucleons|MeV|Highest near iron, which means most stable.|divided;nucleons
+Nuclear physics|Mass–energy equivalence|Mass and energy are interchangeable and linked by E = mc²|J|A mass change Δm releases ΔE = Δmc².|mass;energy
+Nuclear physics|Unified atomic mass unit|One twelfth of the mass of a carbon-12 atom|u|1 u ≈ 1.66 × 10⁻²⁷ kg.|twelfth;carbon
+Nuclear physics|Nuclear fission|The splitting of a large unstable nucleus into two smaller nuclei, releasing energy|J|Usually induced by a slow neutron.|split;smaller;energy
+Nuclear physics|Nuclear fusion|Two light nuclei joining to form a heavier nucleus, releasing energy|J|Needs very high temperature to overcome repulsion.|light;heavier;energy
+Nuclear physics|Induced fission|Fission triggered by a nucleus absorbing a neutron|—|U-235 absorbs a thermal neutron.|absorb;neutron
+Nuclear physics|Chain reaction|Neutrons released by fission cause further fissions, which release more neutrons|—|Controlled in reactors, uncontrolled in bombs.|neutrons;further;fission
+Nuclear physics|Critical mass|The minimum mass of fissile material needed to sustain a chain reaction|kg|Below it, too many neutrons escape.|minimum;mass;chain
+Nuclear physics|Moderator|A material that slows neutrons down so they can cause fission|—|Graphite or water.|slow;neutrons
+Nuclear physics|Control rod|A rod that absorbs neutrons to control the rate of fission|—|Often boron or cadmium.|absorb;neutrons
+Nuclear physics|Coolant|A fluid that carries thermal energy away from the reactor core|—|Used to make steam for turbines.|away;energy
+Nuclear physics|Thermal neutron|A slow-moving neutron, best at causing fission in uranium-235|—|Slowed by the moderator.|slow;neutron
+Further mechanics & thermal|Angular speed|The angle turned through per unit time by an object moving in a circle|rad s⁻¹|ω = v/r.|angle;time
+Further mechanics & thermal|Centripetal force|The resultant force towards the centre of a circle that keeps an object moving along it|N|Not a new force; provided by tension, gravity and so on.|resultant;centre
+Further mechanics & thermal|Centripetal acceleration|The acceleration of an object moving in a circle, directed towards the centre|m s⁻²|a = v²/r = ω²r.|acceleration;centre
+Further mechanics & thermal|Simple harmonic motion|Oscillation in which the acceleration is proportional to the displacement and directed towards the equilibrium position|—|a = −ω²x.|acceleration;proportional;displacement
+Further mechanics & thermal|Isochronous|Having a period that does not depend on the amplitude|—|Why SHM suits clocks.|period;amplitude
+Further mechanics & thermal|Restoring force|A force that always acts towards the equilibrium position|N|Causes SHM.|towards;equilibrium
+Further mechanics & thermal|Free oscillation|Oscillation at the natural frequency with no external driving force|—|Energy is not replaced.|natural;frequency
+Further mechanics & thermal|Forced oscillation|Oscillation of a system driven by an external periodic force|—|Occurs at the driving frequency.|external;force
+Further mechanics & thermal|Natural frequency|The frequency at which a system oscillates when freely disturbed|Hz|Resonance happens when the driving frequency equals it.|frequency;free
+Further mechanics & thermal|Resonance|A large amplitude response when the driving frequency matches the natural frequency|—|Damping lowers the peak.|driving;natural;amplitude
+Further mechanics & thermal|Damping|The removal of energy from an oscillating system, which reduces the amplitude|—|Light, critical or heavy.|energy;amplitude
+Further mechanics & thermal|Critical damping|Damping that returns the system to equilibrium in the shortest time without oscillating|—|Used in car suspension.|shortest;equilibrium
+Further mechanics & thermal|Internal energy|The sum of the random kinetic and potential energies of the particles in a system|J|Temperature rise increases the kinetic part.|sum;kinetic;potential
+Further mechanics & thermal|Thermal equilibrium|No net transfer of thermal energy between objects because they are at the same temperature|—|Basis of temperature measurement.|net;same;temperature
+Further mechanics & thermal|Absolute zero|The lowest possible temperature, 0 K, where particles have minimum internal energy|K|−273 °C.|lowest;temperature
+Further mechanics & thermal|Specific heat capacity|The energy needed to raise the temperature of 1 kg of a substance by 1 K|J kg⁻¹ K⁻¹|Q = mcΔθ.|energy;kg;temperature
+Further mechanics & thermal|Specific latent heat|The energy needed to change the state of 1 kg of a substance without a change in temperature|J kg⁻¹|Fusion is solid to liquid, vaporisation is liquid to gas.|energy;state;without
+Further mechanics & thermal|Brownian motion|The random motion of visible particles caused by collisions with fast-moving invisible molecules|—|Evidence for kinetic theory.|random;collisions;molecules
+Further mechanics & thermal|Ideal gas|A gas that obeys the ideal gas equation at all pressures and temperatures|—|Real gases only approximate this.|obeys;equation
+Further mechanics & thermal|Boyle’s law|For a fixed mass of gas at constant temperature, pressure is inversely proportional to volume|—|pV = constant.|pressure;inversely;volume
+Further mechanics & thermal|Mole|The amount of substance containing 6.02 × 10²³ particles|mol|Not a mass.|6.02;particles
+Further mechanics & thermal|Avogadro constant|The number of particles in one mole of a substance|mol⁻¹|6.02 × 10²³.|number;particles;mole
+Further mechanics & thermal|Molar mass|The mass of one mole of a substance|g mol⁻¹|Numerically equal to relative atomic mass.|mass;mole
+Further mechanics & thermal|Boltzmann constant|The constant linking the average kinetic energy of a gas particle to its temperature|J K⁻¹|k = R/N_A.|kinetic;temperature
+Further mechanics & thermal|Root mean square speed|The square root of the mean of the squares of the speeds of the particles|m s⁻¹|Used in pV = ⅓Nm(c_rms)².|root;mean;square
+Further mechanics & thermal|Kinetic theory|A model explaining gas behaviour using many randomly moving particles that collide elastically with the container|—|Explains pressure.|random;particles;collid
+Fields & induction|Gravitational field|A region where a mass experiences a force due to other masses|—||force;mass
+Fields & induction|Gravitational field strength|The force per unit mass on a small test mass in a gravitational field|N kg⁻¹|g = F/m.|force;mass
+Fields & induction|Newton’s law of gravitation|The force between two point masses is proportional to the product of their masses and inversely proportional to the square of their separation|N|F = Gm₁m₂/r².|product;masses;square
+Fields & induction|Gravitational potential|The work done per unit mass in bringing a small mass from infinity to a point|J kg⁻¹|Always negative.|work;mass;infinity
+Fields & induction|Equipotential|A surface on which every point has the same potential|—|No work is done moving along it.|same;potential
+Fields & induction|Escape velocity|The minimum speed needed to escape a gravitational field and reach infinity|m s⁻¹|v = √(2GM/r).|minimum;infinity
+Fields & induction|Kepler’s third law|The square of the orbital period is proportional to the cube of the orbital radius|—|T² ∝ r³.|square;period;cube
+Fields & induction|Geostationary orbit|An orbit above the equator with a period of 24 hours, so the satellite stays above one point|—|Same direction as Earth’s spin.|equator;24
+Fields & induction|Electric field|A region where a charged particle experiences a force|—||charge;force
+Fields & induction|Electric field strength|The force per unit positive charge in an electric field|N C⁻¹|E = F/Q.|force;charge
+Fields & induction|Coulomb’s law|The force between two point charges is proportional to the product of the charges and inversely proportional to the square of their separation|N|F = kQ₁Q₂/r².|product;charges;square
+Fields & induction|Electric potential|The work done per unit positive charge in bringing it from infinity to a point|V||work;charge;infinity
+Fields & induction|Capacitance|The charge stored per unit potential difference across a capacitor|F|C = Q/V.|charge;potential difference
+Fields & induction|Farad|The unit of capacitance: one coulomb per volt|F|1 F = 1 C V⁻¹.|coulomb;volt
+Fields & induction|Time constant|The time for a discharging capacitor’s charge to fall to 37% of its initial value|s|τ = RC.|time;37;initial
+Fields & induction|Magnetic field|A region where a magnet, moving charge or current-carrying wire experiences a force|—||force;moving
+Fields & induction|Magnetic flux density|The force per unit current per unit length on a wire at right angles to the field|T|B = F/IL.|force;current;length
+Fields & induction|Tesla|The unit of magnetic flux density: one newton per ampere per metre|T|1 T = 1 N A⁻¹ m⁻¹.|newton;ampere;metre
+Fields & induction|Magnetic flux|The product of magnetic flux density and the area perpendicular to the field|Wb|Φ = BA.|density;area
+Fields & induction|Flux linkage|The magnetic flux through a coil multiplied by its number of turns|Wb|NΦ.|flux;turns
+Fields & induction|Electromagnetic induction|The production of an EMF when the magnetic flux linked with a conductor changes|—||emf;flux;change
+Fields & induction|Faraday’s law|The induced EMF is equal to the rate of change of flux linkage|V|ε = −NΔΦ/Δt.|emf;rate;flux
+Fields & induction|Lenz’s law|The induced EMF acts in a direction that opposes the change causing it|—|The minus sign in Faraday’s law.|oppose;change
+Fields & induction|Motor effect|A current-carrying conductor in a magnetic field experiences a force|N|F = BIL sinθ.|current;field;force
+Fields & induction|Root mean square value|The value of direct current that would dissipate the same power in a resistor as the alternating current|A or V|V_rms = V₀/√2.|same;power
+Fields & induction|Peak value|The maximum value of an alternating current or voltage|A or V||maximum
+Fields & induction|Transformer|A device that uses electromagnetic induction to change the size of an alternating voltage|—|Vs/Vp = Ns/Np.|alternating;voltage
+Fields & induction|Step-up transformer|A transformer with more turns on the secondary coil than the primary, which increases the voltage|—||more;secondary;primary
+Particles & quantum|Nucleon|A proton or a neutron in the nucleus|—||proton;neutron
+Particles & quantum|Proton number|The number of protons in a nucleus|—|Symbol Z.|number;protons
+Particles & quantum|Nucleon number|The total number of protons and neutrons in a nucleus|—|Symbol A.|protons;neutrons;total
+Particles & quantum|Strong nuclear force|The attractive force between nucleons that holds the nucleus together, repulsive at very short range|—||nucleons;together
+Particles & quantum|Antiparticle|A particle with the same mass as its partner but opposite charge|—|The positron is the electron’s.|mass;opposite
+Particles & quantum|Pair production|A photon converts into a particle and its antiparticle|—|Needs photon energy of at least 2mc².|photon;antiparticle
+Particles & quantum|Baryon|A hadron made of three quarks|—|Protons and neutrons.|three;quarks
+Particles & quantum|Meson|A hadron made of a quark and an antiquark|—|Pions and kaons.|quark;antiquark
+Particles & quantum|Quark|A fundamental particle that makes up hadrons and feels the strong force|—|Up, down and strange.|fundamental;hadron
+Particles & quantum|Strangeness|A quantum number conserved in strong interactions but not in weak ones|—||conserved;strong;weak
+Particles & quantum|Baryon number|A quantum number that is +1 for baryons, −1 for antibaryons and 0 for other particles|—|Always conserved.|quantum;1
+Particles & quantum|Lepton number|A quantum number that is +1 for leptons, −1 for antileptons and 0 for other particles|—|Always conserved.|quantum;1
+Particles & quantum|Neutrino|A neutral, almost massless lepton emitted in beta decay|—|Proposed to conserve energy and momentum.|neutral;lepton
+Particles & quantum|Photon|A packet of electromagnetic radiation|J|E = hf.|packet;electromagnetic
+Particles & quantum|Exchange particle|A particle that carries a force between two other particles|—|Photon, W boson and gluon.|carries;force
+Particles & quantum|Weak interaction|The force responsible for beta decay|—|Changes quark type.|beta;decay
+Particles & quantum|Stopping potential|The potential difference needed to stop the most energetic photoelectrons|V|eVs = KEmax.|potential;stop
+Particles & quantum|Electronvolt|The energy gained by an electron accelerated through a potential difference of one volt|eV|1 eV = 1.6 × 10⁻¹⁹ J.|electron;volt
+Particles & quantum|Ionisation|The removal of an electron from an atom|—|Leaves a positive ion.|electron;atom
+Particles & quantum|Excitation|An electron moving to a higher energy level in an atom|—|It absorbs energy.|electron;higher
+Particles & quantum|Ground state|The lowest energy level of an atom|—||lowest;energy
+Particles & quantum|Line spectrum|A spectrum of discrete wavelengths produced by electrons moving between energy levels|—|Unique to each element.|discrete;levels
+Particles & quantum|Wave–particle duality|Light and matter show both wave and particle behaviour|—|Diffraction versus photoelectric effect.|wave;particle
+Particles & quantum|De Broglie wavelength|The wavelength of a moving particle, equal to h divided by its momentum|m|Bigger momentum, smaller wavelength.|wavelength;momentum
+Particles & quantum|Electron diffraction|Electrons passing through a thin crystal produce a diffraction pattern, showing wave behaviour|—||diffraction;wave
+Waves & optics|Amplitude|The maximum displacement of a point on a wave from its equilibrium position|m||maximum;displacement
+Waves & optics|Wavelength|The distance between two adjacent points on a wave that are in phase|m||distance;phase
+Waves & optics|Frequency|The number of wave cycles passing a point each second|Hz||number;second
+Waves & optics|Period|The time taken for one complete oscillation|s|T = 1/f.|time;one
+Waves & optics|Phase difference|How far one oscillation is ahead of another, as a fraction of a cycle or an angle|rad|In phase means 0 or 2π.|fraction;cycle
+Waves & optics|Transverse wave|A wave in which the oscillations are perpendicular to the direction of energy transfer|—|Light is transverse.|perpendicular;energy
+Waves & optics|Longitudinal wave|A wave in which the oscillations are parallel to the direction of energy transfer|—|Sound is longitudinal.|parallel;energy
+Waves & optics|Polarisation|Restricting the oscillations of a transverse wave to a single plane|—|Proves a wave is transverse.|single;plane
+Waves & optics|Intensity|The power per unit area at right angles to the direction of a wave|W m⁻²|Proportional to amplitude squared.|power;area
+Waves & optics|Node|A point on a stationary wave with zero amplitude|—||zero;amplitude
+Waves & optics|Antinode|A point on a stationary wave with maximum amplitude|—||maximum;amplitude
+Waves & optics|Fundamental frequency|The lowest frequency at which a stationary wave forms on a string or in a pipe|Hz||lowest;frequency
+Waves & optics|Harmonic|A frequency that is a whole-number multiple of the fundamental frequency|Hz||multiple;fundamental
+Waves & optics|Constructive interference|Waves meet in phase and the resultant amplitude is a maximum|—|Path difference of nλ.|phase;maximum
+Waves & optics|Destructive interference|Waves meet in antiphase and the resultant amplitude is a minimum|—|Path difference of (n + ½)λ.|phase;minimum
+Waves & optics|Monochromatic|Light of a single wavelength|—||single;wavelength
+Waves & optics|Diffraction grating|A surface with many equally spaced slits that diffracts light into sharp orders|—|nλ = d sinθ.|slits;spaced
+Waves & optics|Refraction|The change in direction of a wave when its speed changes at a boundary|—||direction;speed
+Waves & optics|Refractive index|The ratio of the speed of light in a vacuum to its speed in the material|—|n = c/v.|ratio;speed;vacuum
+Waves & optics|Total internal reflection|All the light is reflected at a boundary when the angle of incidence is above the critical angle|—|Needs light going from denser to less dense.|critical;reflect
+Waves & optics|Optical fibre|A thin glass fibre that guides light by total internal reflection|—|Core and cladding.|total;reflection
+Waves & optics|Modal dispersion|Pulse broadening caused by light taking different paths along a fibre|—|Reduced by a narrow core.|different;paths
+Waves & optics|Material dispersion|Pulse broadening caused by different wavelengths travelling at different speeds in a material|—|Use monochromatic light.|wavelengths;speeds
+Waves & optics|Pulse broadening|The lengthening of a signal pulse as it travels along an optical fibre|—|Limits the data rate.|pulse;fibre
+Mechanics & materials|Velocity|The rate of change of displacement|m s⁻¹|A vector.|rate;displacement
+Mechanics & materials|Acceleration|The rate of change of velocity|m s⁻²|a = Δv/Δt.|rate;velocity
+Mechanics & materials|Instantaneous speed|The speed of an object at a particular instant in time|m s⁻¹|Gradient of a distance–time graph.|speed;instant
+Mechanics & materials|Average speed|The total distance travelled divided by the total time taken|m s⁻¹||distance;time
+Mechanics & materials|Free fall|Motion under gravity alone, with acceleration g|m s⁻²|Ignores air resistance.|gravity
+Mechanics & materials|Terminal velocity|The constant velocity reached when drag equals the driving force, so the resultant force is zero|m s⁻¹||drag;equal
+Mechanics & materials|Projectile motion|Motion with constant horizontal velocity and constant vertical acceleration g|—|Treat components separately.|horizontal;vertical
+Mechanics & materials|Centre of mass|The point where the whole weight of an object can be considered to act|—||point;weight
+Mechanics & materials|Couple|A pair of equal and opposite parallel forces that produce rotation only|N m||equal;opposite;parallel
+Mechanics & materials|Principle of moments|For an object in equilibrium, the sum of clockwise moments equals the sum of anticlockwise moments|—||clockwise;anticlockwise
+Mechanics & materials|Equilibrium|No resultant force and no resultant moment on an object|—||force;moment
+Mechanics & materials|Newton’s second law|The resultant force on an object is proportional to its rate of change of momentum|N|F = Δp/Δt.|force;rate;momentum
+Mechanics & materials|Newton’s third law|If A exerts a force on B, then B exerts an equal and opposite force of the same type on A|—|The pair act on different objects.|equal;opposite
+Mechanics & materials|Resultant force|The single force that has the same effect as all the forces acting on an object|N||single;same
+Mechanics & materials|Momentum|The product of mass and velocity|kg m s⁻¹|A vector.|mass;velocity
+Mechanics & materials|Impulse|The product of force and the time it acts, equal to the change in momentum|N s|Area under a force–time graph.|force;time
+Mechanics & materials|Conservation of momentum|In a closed system, total momentum before a collision equals total momentum after|—||total;before;after
+Mechanics & materials|Elastic collision|A collision in which kinetic energy is conserved|—||kinetic;conserved
+Mechanics & materials|Inelastic collision|A collision in which kinetic energy is not conserved|—|Momentum still is.|kinetic;not
+Mechanics & materials|Kinetic energy|The energy an object has because of its motion|J|½mv².|motion
+Mechanics & materials|Gravitational potential energy|The energy an object has because of its position in a gravitational field|J|mgh near Earth.|position
+Mechanics & materials|Conservation of energy|Energy cannot be created or destroyed, only transferred from one form to another|—||created;destroyed
+Mechanics & materials|Efficiency|Useful output energy (or power) divided by total input energy (or power)|—|No unit.|useful;total
+Mechanics & materials|Spring constant|The force per unit extension of a spring|N m⁻¹|k = F/Δx.|force;extension
+Mechanics & materials|Limit of proportionality|The point beyond which force is no longer proportional to extension|—|The graph stops being straight.|beyond;proportional
+Mechanics & materials|Elastic strain energy|The energy stored in a deformed object, equal to the area under its force–extension graph|J|½FΔx.|stored;area
+Mechanics & materials|Density|Mass per unit volume|kg m⁻³|ρ = m/V.|mass;volume
+Mechanics & materials|Tensile stress|The force applied per unit cross-sectional area|Pa|σ = F/A.|force;area
+Mechanics & materials|Tensile strain|The extension divided by the original length|—|No unit.|extension;original
+Mechanics & materials|Breaking stress|The stress at which a material breaks|Pa||stress;break
+Mechanics & materials|Ductile|Able to be drawn into a wire, deforming plastically before breaking|—|Copper.|wire;plastic
+Mechanics & materials|Brittle|Breaks with little or no plastic deformation|—|Glass.|break;plastic
+Mechanics & materials|Malleable|Able to be hammered or pressed into shape|—|Gold.|shape
+Mechanics & materials|Stiff|Needing a large force to produce a small deformation, so having a high Young modulus|—||large;force
+Mechanics & materials|Tough|Able to absorb a lot of energy before breaking|—|Large area under a stress–strain graph.|absorb;energy
+Mechanics & materials|Plastic deformation|A permanent change in shape that remains after the force is removed|—||permanent
+Mechanics & materials|Elastic deformation|A change in shape that disappears when the force is removed|—||removed;shape
+Electricity|Charge|A property of particles that makes them experience electric force|C||force
+Electricity|Coulomb|The charge passing a point in one second when the current is one ampere|C||ampere;second
+Electricity|Conservation of charge|Charge cannot be created or destroyed, only transferred|—||created;destroyed
+Electricity|Resistivity|A property of a material equal to resistance × cross-sectional area ÷ length|Ω m|ρ = RA/L.|resistance;area;length
+Electricity|Ohm’s law|The current through a conductor is proportional to the potential difference across it, at constant temperature|—||current;proportional;temperature
+Electricity|Ohmic conductor|A conductor with current proportional to potential difference, giving a straight-line I–V graph|—||proportional;straight
+Electricity|Filament lamp|A component whose resistance rises as it heats up, giving a curved I–V graph|—||resistance;curve
+Electricity|Diode|A component that allows current in only one direction|—||only;direction
+Electricity|Thermistor|A resistor whose resistance changes with temperature; for an NTC type it falls as temperature rises|Ω||resistance;temperature
+Electricity|LDR|A light-dependent resistor, whose resistance falls as light intensity rises|Ω||resistance;light
+Electricity|Superconductor|A material with zero resistance below its critical temperature|—||zero;critical
+Electricity|Critical temperature|The temperature below which a material becomes superconducting|K||below;superconduct
+Electricity|Drift velocity|The average velocity of charge carriers along a conductor|m s⁻¹|I = nAvq.|average;velocity
+Electricity|Semiconductor|A material with few charge carriers at low temperature, and more as the temperature rises|—||carriers;temperature
+Electricity|Lost volts|The potential difference across the internal resistance of a source|V|v = Ir.|internal;resistance
+Electricity|Terminal pd|The potential difference across the terminals of a source when it supplies current|V|V = ε − Ir.|terminals;current
+Electricity|Kirchhoff’s first law|The total current entering a junction equals the total current leaving it|—|Conservation of charge.|current;junction
+Electricity|Kirchhoff’s second law|Around any closed loop, the sum of EMFs equals the sum of potential differences|—|Conservation of energy.|emf;loop
+Electricity|Potential divider|A circuit of resistors in series that splits a voltage into smaller parts|—|Vout = Vin R₂/(R₁ + R₂).|series;voltage
+Electricity|Electrical power|The rate of transfer of electrical energy|W|P = IV.|rate;energy
+Electricity|Kilowatt-hour|The energy transferred by a 1 kW device in one hour|kWh|3.6 MJ.|kw;hour
+Measurements & practicals|Repeatability|How close results are when the same person repeats an experiment with the same method and equipment|—||same;repeat
+Measurements & practicals|Reproducibility|How close results are when different people or equipment repeat an experiment|—||different
+Measurements & practicals|Validity|Whether a result measures what it is supposed to, affected only by the variable being tested|—||measures;variable
+Measurements & practicals|Zero error|A systematic error where an instrument reads a non-zero value when it should read zero|—||zero;instrument
+Measurements & practicals|Absolute uncertainty|The uncertainty in a measurement, given in the same units as the measurement|—|For example ±0.5 cm.|same;units
+Measurements & practicals|Fractional uncertainty|The absolute uncertainty divided by the measured value|—||uncertainty;divided
+Measurements & practicals|Percentage difference|The difference between a measured and an expected value, divided by the expected value, × 100|%||difference;expected
+Measurements & practicals|Base quantity|One of the seven fundamental quantities from which all others are derived|—|Mass, length, time, current, temperature, amount, intensity.|fundamental
+Measurements & practicals|Derived unit|A unit made by combining base units|—|N = kg m s⁻².|combin;base
+Measurements & practicals|Scalar|A quantity with magnitude only|—|Speed.|magnitude
+Measurements & practicals|Vector|A quantity with both magnitude and direction|—||magnitude;direction
+Measurements & practicals|Independent variable|The variable that you deliberately change|—||change
+Measurements & practicals|Dependent variable|The variable that you measure as a result of changing the independent variable|—||measure
+Measurements & practicals|Control variable|A variable that is kept constant so that it does not affect the results|—||constant
+Measurements & practicals|Line of best fit|A line through data points with points scattered evenly above and below it|—||evenly;below
+Measurements & practicals|Anomalous result|A measurement that does not fit the pattern of the other results|—|Check it and repeat it.|pattern;fit
+Measurements & practicals|Error bar|A bar on a graph showing the range of uncertainty in a data point|—||range;uncertainty
+Measurements & practicals|Worst acceptable line|The steepest or shallowest line that still passes through all the error bars|—|Used to find gradient uncertainty.|error;bars
+Maths skills|Intercept|The value where a graph line crosses an axis|—|The y-intercept is where x = 0.|crosses;axis
+Maths skills|Directly proportional|When one quantity doubles, the other doubles too|—|A straight line through the origin.|double
+Maths skills|Inversely proportional|When one quantity doubles, the other halves|—||half
+Maths skills|Significant figures|The meaningful digits in a number, counted from the first non-zero digit|—||digits;first
+Maths skills|Radian|The angle subtended at the centre of a circle by an arc equal in length to the radius|rad|2π rad = 360°.|arc;radius
+Maths skills|Small-angle approximation|For small angles in radians, sin θ ≈ tan θ ≈ θ|—|Only works in radians.|sin;tan
+Maths skills|Exponential relationship|A relationship where the rate of change of a quantity is proportional to the quantity itself|—|Radioactive decay and capacitor discharge.|rate;proportional
+Key equations|s = ut + ½at²|Displacement = initial velocity × time + ½ × acceleration × time²|m|Constant acceleration only.|displacement;velocity;acceleration
+Key equations|v² = u² + 2as|Final velocity squared = initial velocity squared + 2 × acceleration × displacement|m² s⁻²|Use it when time is not given.|velocity;acceleration;displacement
+Key equations|F = ma|Resultant force = mass × acceleration|N||force;mass;acceleration
+Key equations|p = mv|Momentum = mass × velocity|kg m s⁻¹||momentum;mass;velocity
+Key equations|W = Fs cosθ|Work done = force × distance moved × cosine of the angle between force and motion|J||work;force;distance
+Key equations|P = W/t|Power = work done ÷ time taken|W||power;work;time
+Key equations|ρ = m/V|Density = mass ÷ volume|kg m⁻³||density;mass;volume
+Key equations|ΔE_p = mgΔh|Change in gravitational potential energy = mass × g × change in height|J||energy;mass;height
+Key equations|E_k = ½mv²|Kinetic energy = ½ × mass × speed²|J||energy;mass;speed
+Key equations|F = kΔx|Force = spring constant × extension|N|Hooke’s law.|force;spring;extension
+Key equations|P = IV|Electrical power = current × potential difference|W||power;current;potential
+Key equations|Q = It|Charge = current × time|C||charge;current;time
+Key equations|ε = I(R + r)|EMF = current × (external resistance + internal resistance)|V||emf;current;resistance
+Key equations|R = ρL/A|Resistance = resistivity × length ÷ cross-sectional area|Ω||resistance;resistivity;length
+Key equations|T = 1/f|Period = 1 ÷ frequency|s||period;frequency
+Key equations|c = fλ|Wave speed = frequency × wavelength|m s⁻¹||speed;frequency;wavelength
+Key equations|n = c/v|Refractive index = speed of light in a vacuum ÷ speed of light in the material|—||index;speed
+Key equations|nλ = d sinθ|Order × wavelength = slit spacing × sine of the angle|m||wavelength;spacing;angle
+Key equations|λ = h/p|De Broglie wavelength = Planck constant ÷ momentum|m||wavelength;planck;momentum
+Key equations|hf = φ + KEmax|Photon energy = work function + maximum kinetic energy of the photoelectron|J||energy;work function;kinetic
+Key equations|F = GMm/r²|Gravitational force = G × product of the masses ÷ square of the separation|N||force;masses;separation
+Key equations|F = Q₁Q₂/4πε₀r²|Electric force between two point charges, inversely proportional to the square of their separation|N||force;charges;separation
+Key equations|C = Q/V|Capacitance = charge ÷ potential difference|F||capacitance;charge;potential
+Key equations|Q = Q₀e^(−t/RC)|Charge on a discharging capacitor after time t|C||charge;discharging;time
+Key equations|ε = −NΔΦ/Δt|Induced EMF = minus the rate of change of flux linkage|V||emf;rate;flux
+Key equations|N = N₀e^(−λt)|Number of undecayed nuclei after time t|—||nuclei;decay;time
+Key equations|A = λN|Activity = decay constant × number of undecayed nuclei|Bq||activity;decay;nuclei
+Key equations|t½ = ln2/λ|Half-life = ln 2 ÷ decay constant|s||half;constant
+Key equations|pV = nRT|Pressure × volume = amount in moles × molar gas constant × temperature|—||pressure;volume;temperature
+Key equations|E = mc²|Energy = mass × speed of light squared|J||energy;mass;speed
+Key equations|Q = mcΔθ|Energy transferred = mass × specific heat capacity × temperature change|J||energy;mass;heat
+Key equations|ω = 2πf|Angular speed = 2π × frequency|rad s⁻¹||angular;frequency
+Key equations|a = −ω²x|Acceleration in SHM = −(angular frequency)² × displacement|m s⁻²||acceleration;displacement
+Turning points|Cathode ray|A beam of electrons emitted from the negative electrode in an evacuated tube|—|Seen before the electron was identified.|beam;negative
+Turning points|Thermionic emission|The release of electrons from the surface of a heated metal|—|Used in electron guns.|electrons;heated
+Turning points|Electron gun|A device that uses thermionic emission and an anode to produce a beam of electrons|—||heated;anode;beam
+Turning points|Thomson’s experiment|Thomson deflected cathode rays with electric and magnetic fields to find the charge-to-mass ratio of the electron|—|The particles were far lighter than atoms.|deflect;fields;ratio
+Turning points|Specific charge of the electron|The charge-to-mass ratio of the electron, about 1.76 × 10¹¹ C kg⁻¹|C kg⁻¹|Measured by Thomson.|charge;mass;ratio
+Turning points|Millikan’s oil drop experiment|Charged oil drops are held stationary between plates so the electric force balances the weight, giving the charge on a drop|—|Showed that charge is quantised.|oil;stationary;weight
+Turning points|Quantisation of charge|Charge only exists in whole-number multiples of the elementary charge|C|Result of Millikan’s experiment.|multiples;elementary
+Turning points|Elementary charge|The magnitude of the charge on an electron, 1.60 × 10⁻¹⁹ C|C|The smallest free charge.|charge;electron
+Turning points|Stokes’ law|The viscous drag on a small sphere moving through a fluid, F = 6πηrv|N|Used to find the radius of an oil drop.|drag;viscous
+Turning points|Corpuscular theory|Newton’s theory that light consists of tiny particles|—|Explained reflection and refraction.|particles;newton
+Turning points|Huygens’ wave theory|Light is a wave, with every point on a wavefront acting as a source of secondary wavelets|—|Explained refraction correctly.|wavefront;secondary
+Turning points|Young’s double-slit experiment|Light passing through two narrow slits produces an interference pattern, supporting the wave theory|—||slits;interference;wave
+Turning points|Electromagnetic wave|A wave of oscillating electric and magnetic fields at right angles, travelling at c in a vacuum|m s⁻¹||electric;magnetic;oscillat
+Turning points|Maxwell’s theory|Light is an electromagnetic wave, with a speed fixed by the permittivity and permeability of free space|—|c = 1/√(μ₀ε₀).|electromagnetic;speed
+Turning points|Hertz’s experiment|Hertz produced and detected radio waves, confirming Maxwell’s prediction|—|He also noticed the photoelectric effect.|radio;detected
+Turning points|Photon model|Einstein’s idea that light travels as discrete packets of energy hf|J|Explained the photoelectric effect.|discrete;packets;energy
+Turning points|Davisson–Germer experiment|Electrons fired at a nickel crystal produced a diffraction pattern, confirming that matter has wave properties|—||electrons;crystal;diffraction
+Turning points|Transmission electron microscope|A microscope that passes electrons through a thin sample to form a high-resolution image|—|Resolution limited by electron wavelength.|electrons;thin;image
+Turning points|Scanning tunnelling microscope|A microscope with a fine tip scanned just above a surface, where the tunnelling current maps individual atoms|—||tip;tunnelling;surface
+Turning points|Quantum tunnelling|Particles passing through a potential barrier that they would not classically have enough energy to cross|—||barrier;energy
+Turning points|Inertial frame of reference|A frame moving at constant velocity, in which Newton’s first law holds|—||velocity;constant
+Turning points|Ether|The hypothetical medium once thought to carry light waves|—|Disproved by Michelson–Morley.|medium;light
+Turning points|Michelson–Morley experiment|An interferometer experiment that found no change in the speed of light due to Earth’s motion through the ether|—|A null result.|light;ether
+Turning points|Postulates of special relativity|The laws of physics are the same in all inertial frames, and the speed of light in a vacuum is the same for all observers|—||laws;speed
+Turning points|Proper time|The time between two events measured in the frame where they happen at the same place|s|The shortest time interval.|time;same;place
+Turning points|Time dilation|A moving clock runs slow compared with a stationary one|s|t = γt₀.|moving;clock
+Turning points|Proper length|The length of an object measured in its own rest frame|m|The longest length.|length;rest
+Turning points|Length contraction|An object moving relative to an observer is measured as shorter in its direction of motion|m|L = L₀/γ.|shorter;motion
+Turning points|Lorentz factor|The factor γ = 1/√(1 − v²/c²), by which time dilates and length contracts|—|Always at least 1.|factor;time
+Turning points|Rest mass|The mass of an object measured in the frame where it is at rest|kg||mass;rest
+Turning points|Rest energy|The energy equivalent of an object’s rest mass, mc²|J|The minimum energy of a particle.|mass;energy
+Turning points|Muon evidence for relativity|More muons reach the Earth’s surface than expected, because of time dilation|—||muons;dilation`;
+const BASE=RAW.split('\n').map((l,i)=>{const p=l.split('|');return{id:'b'+i,t:p[0],q:p[1],a:p[2],u:p[3],tip:p[4],k:p[5].split(';')}});
+const KEY='physicards-v1',G=10;let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+S=Object.assign({c:{},my:[],day:0,nw:0,rv:0,st:0,last:0,best:{},bd:[],o:{}},S);
+S.o=Object.assign({dark:null,dys:0,snd:1,mode:'flip',dir:'both',top:null,str:'n',ms:['choice','type'],nl:'10'},S.o);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+if(S.day!==today()){S.day=today();S.nw=0;S.rv=0}
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const all=()=>BASE.concat(S.my.map((c,i)=>({id:c.id||'m'+i,t:'My cards',q:c.q,a:c.a,u:c.u||'—',tip:c.tip||'',k:c.a.toLowerCase().split(/\W+/).filter(w=>w.length>5).slice(0,4)})));
+const tops=()=>[...new Set(all().map(c=>c.t))],sel=()=>all().filter(c=>!S.o.top||S.o.top.includes(c.t));
+let Q=null,V='home',AC,tt;
+function theme(){const r=document.documentElement;S.o.dark===null?r.removeAttribute('data-theme'):r.dataset.theme=S.o.dark?'dark':'light';r.style.setProperty('--f',S.o.dys?"'Atkinson Hyperlegible',Verdana,sans-serif":"'Fredoka',system-ui,sans-serif")}
+function beep(f,d=.12){if(!S.o.snd)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const good=()=>{beep(660);setTimeout(()=>beep(880),90)},bad=()=>beep(200,.25);
+function toast(m){const t=$('#ts');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',2600)}
+function boom(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('#cf');c.style.display='block';c.width=innerWidth;c.height=innerHeight;const x=c.getContext('2d'),P=Array.from({length:90},()=>({x:innerWidth/2,y:innerHeight/2,vx:(Math.random()-.5)*14,vy:-Math.random()*14-3,c:['#6c4cff','#ff4d8d','#ffc93c','#12b5a2'][Math.random()*4|0],r:Math.random()*6+3}));let f=0;(function a(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.4;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.r,p.r*1.6)});++f<90?requestAnimationFrame(a):c.style.display='none'})()}
+const BD=[['🔥','3-day streak',()=>S.st>=3],['🌟','7-day streak',()=>S.st>=7],['📦','5 cards in box 5',()=>Object.values(S.c).filter(x=>x.b>=5).length>=5],['⚡','Sprint score of 10',()=>(S.best.sp||0)>=10],['🏁','Finished a 10-card race',()=>S.best.rc!=null],['✏️','Made your own card',()=>S.my.length>0]];
+function chk(){let n=0;BD.forEach(b=>{if(!S.bd.includes(b[1])&&b[2]()){S.bd.push(b[1]);n++;toast(b[0]+' New badge: '+b[1])}});if(n)boom()}
+const streak=()=>S.last>=today()-1?S.st:0;
+function seg(k,o){return'<div class="seg">'+o.map(x=>`<button aria-pressed="${S.o[k]===x[0]}" onclick="setO('${k}','${x[0]}')">${x[1]}</button>`).join('')+'</div>'}
+function setO(k,v){S.o[k]=v;save();theme();render()}
+function tog(i){const T=tops(),t=T[i];let c=S.o.top?S.o.top.slice():T.slice();c=c.includes(t)?c.filter(x=>x!==t):c.concat(t);if(!c.length)return;S.o.top=c.length===T.length?null:c;save();render()}
+function home(){const t=today(),A=sel(),due=A.filter(c=>S.c[c.id]&&S.c[c.id].d<=t).length,nw=Math.min(A.filter(c=>!S.c[c.id]).length,Math.max(0,NL()-S.nw));
+const rows=tops().map((n,i)=>{const cs=all().filter(c=>c.t===n),p=cs.reduce((s,c)=>s+(S.c[c.id]?S.c[c.id].b:0),0)/(cs.length*5)*100,on=!S.o.top||S.o.top.includes(n);return`<button class="tp ${on?'':'off'}" aria-pressed="${on}" onclick="tog(${i})">${on?'☑':'☐'} ${esc(n)} <small>${cs.length} cards</small><div class="bar"><i style="width:${p}%"></i></div></button>`}).join('');
+return`<div class="top"><h1>PhysiCards</h1><div><button class="ic" aria-label="Toggle dark mode" onclick="S.o.dark=!(S.o.dark===null?matchMedia('(prefers-color-scheme:dark)').matches:S.o.dark);setO('dark',S.o.dark)">🌙</button><button class="ic" aria-label="Toggle dyslexia-friendly font" onclick="setO('dys',S.o.dys?0:1)">Aa</button><button class="ic" aria-label="Toggle sound" onclick="setO('snd',S.o.snd?0:1)">${S.o.snd?'🔊':'🔇'}</button></div></div>
+<p class="mut" style="margin:2px 0">AQA A-level Physics key terms</p>
+<div class="box"><b>🔥 ${streak()}-day streak</b><div class="bar" style="margin:8px 0 4px"><i style="width:${Math.min(100,prog()/G*100)}%"></i></div><span class="mut">${Math.min(prog(),G)} of ${G} ${fresh()?'new words':'reviews'} for today’s streak</span>
+<button class="btn" onclick="start()">Study today’s cards (${due} due, ${nw} new)</button></div>
+<h2>How do you want to answer?</h2><div class="seg">${[['flip','Flip'],['choice','Multiple choice'],['type','Type it']].map(x=>`<button aria-pressed="${modes().includes(x[0])}" onclick="tm('${x[0]}')">${x[1]}</button>`).join('')}</div><p class="mut" style="margin:6px 0 0">Pick one or more. Each card uses one of them at random.</p><p class="mut" style="margin:10px 0 4px">Typed answers: how strict?</p>${seg('str',[['l','Lenient'],['n','Normal'],['s','Strict']])}<p class="mut" style="margin:10px 0 4px">New cards per day (the streak needs 10)</p>${seg('nl',[['10','10'],['20','20'],['30','30'],['999','No limit']])}
+<h2>Which way round?</h2>${seg('dir',[['both','Both'],['td','Term first'],['dt','Definition first']])}
+<h2>Timed challenges</h2><div class="row"><button class="btn pk" onclick="timed('sp')">60-second sprint</button><button class="btn ye" onclick="timed('rc')">10-card race</button></div>
+<p class="mut" style="margin:6px 0 0">Best sprint: ${S.best.sp||0} · Best race: ${S.best.rc!=null?S.best.rc.toFixed(1)+'s':'none yet'}</p>
+<h2>Topics</h2><div class="box" style="padding:4px 16px">${rows}</div>
+<h2>Badges</h2><div class="bd">${BD.map(b=>S.bd.includes(b[1])?`<span>${b[0]} ${b[1]}</span>`:'').join('')||'<span class="mut">Earn badges with streaks, sprints and mastery.</span>'}</div>
+<button class="btn alt" onclick="V='add';render()">＋ Add your own card</button>`}
+function adder(){return`<div class="top"><h1>New card</h1></div><div class="box"><label>Term<input id="n1"></label><label>Definition<input id="n2"></label><label>Unit (optional)<input id="n3"></label><label>Tip (optional)<input id="n4"></label>
+<button class="btn" onclick="addC()">Save card</button><button class="btn alt" onclick="V='home';render()">Back</button></div><p class="mut">Your cards are saved on this device and appear under “My cards”.</p>${S.my.length?'<h2>Your cards</h2>'+S.my.map((c,i)=>`<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span>${esc(c.q)}</span><button class="ic" aria-label="Delete ${esc(c.q)}" onclick="delC(${i})">🗑</button></div>`).join(''):''}`}
+function addC(){const q=$('#n1').value.trim(),a=$('#n2').value.trim();if(!q||!a)return toast('Add a term and a definition');S.my.push({id:'u'+Date.now(),q,a,u:$('#n3').value.trim(),tip:$('#n4').value.trim()});save();chk();toast('Card saved');V='home';render()}
+const modes=()=>S.o.ms||[S.o.mode],NL=()=>+S.o.nl||10,fresh=()=>all().some(x=>!S.c[x.id]),prog=()=>fresh()?S.nw:S.rv;
+function tm(m){let a=modes().slice();a=a.includes(m)?a.filter(x=>x!==m):a.concat(m);if(!a.length)return;S.o.ms=a;save();render()}
+function delC(i){S.my.forEach((x,j)=>x.id=x.id||'m'+j);const c=S.my[i];if(!c)return;delete S.c[c.id];S.my.splice(i,1);save();toast('Card deleted');render()}
+function start(){const t=today(),A=sel(),due=A.filter(c=>S.c[c.id]&&S.c[c.id].d<=t).sort((a,b)=>S.c[a.id].d-S.c[b.id].d),nw=sh(A.filter(c=>!S.c[c.id])).slice(0,Math.max(0,NL()-S.nw)),cs=due.concat(nw);if(!cs.length)return toast('Nothing due today. Try a challenge or come back tomorrow!');Q={ty:'l',cs,i:0,ok:0,no:0};nxt()}
+function timed(ty){const A=sh(sel());if(A.length<4)return toast('Select more topics first');Q={ty,cs:ty==='sp'?A.concat(sh(A),sh(A)):A.slice(0,G),i:0,ok:0,no:0,t0:Date.now()};Q.iv=setInterval(()=>{const e=(Date.now()-Q.t0)/1000,el=$('#tm');if(ty==='sp'&&e>=60)return fin();if(el)el.textContent=ty==='sp'?Math.ceil(60-e)+'s':e.toFixed(0)+'s'},250);nxt()}
+function opts(c,d){const f=x=>d==='td'?x.a:x.q,A=all().filter(x=>x.id!==c.id&&f(x)!==f(c)),same=sh(A.filter(x=>x.t===c.t)),r=sh(A.filter(x=>x.t!==c.t));return sh([f(c)].concat(same.concat(r).slice(0,3).map(f)))}
+function nxt(){if(Q.i>=Q.cs.length)return fin();const c=Q.cs[Q.i];Q.d=S.o.dir==='both'?(Math.random()<.5?'td':'dt'):S.o.dir;Q.m=Q.ty==='l'?sh(modes())[0]:'choice';Q.rv=0;Q.res=null;Q.op=Q.m==='choice'?opts(c,Q.d):null;V='card';render()}
+function detail(c){const d=Q.d==='td'?c.a:c.q;return`<div class="ans"><b>${esc(d)}</b>${c.u&&c.u!=='—'?`<div>Unit: ${esc(c.u)}</div>`:''}${c.tip?`<div class="mut">Tip: ${esc(c.tip)}</div>`:''}</div>`}
+function card(){const c=Q.cs[Q.i],td=Q.d==='td',h=Q.ty==='l'?`${Q.i+1} of ${Q.cs.length}`:`Score ${Q.ok}`;
+let b='';if(Q.m==='flip')b=Q.rv?detail(c)+'<div class="row"><button class="btn alt" onclick="mark(false)">Missed it</button><button class="btn" onclick="mark(true)">Got it</button></div>':'<button class="btn" onclick="Q.rv=1;render()">Show answer</button>';
+else if(Q.m==='choice')b=Q.op.map((o,i)=>{let k='';if(Q.res!==null){const r=o===(td?c.a:c.q);k=r?'ok':(i===Q.pick?'no':'')}return`<button class="opt ${k}" ${Q.res!==null?'disabled':''} onclick="pick(${i})">${esc(o)}</button>`}).join('')+(Q.res!==null&&Q.ty==='l'?detail(c)+'<button class="btn" onclick="Q.res===true?0:0;go()">Next</button>':'');
+else b=Q.res===null?'<input id="tx" autocomplete="off" placeholder="Type your answer" onkeydown="if(event.key===\'Enter\')tchk()"><button class="btn" onclick="tchk()">Check</button>':`<p><b>${Q.res?'✅ Good answer':'❌ Not quite'}</b></p>`+detail(c)+(Q.res?'':'<button class="btn alt" onclick="Q.res=true;Q.ovr=1;render()">I was actually right</button>')+'<button class="btn" onclick="tnext()">Next</button>';
+return`<div class="top"><button class="ic" onclick="quit()">✕ Quit</button><b>${h}${Q.ty!=='l'?` · <span id="tm"></span>`:''}</b></div><div class="box"><div class="q">${td?'What is the definition?':'Which term is this?'}</div><div class="big">${esc(td?c.q:c.a)}</div></div><div>${b}</div>`}
+function norm(s){return s.toLowerCase().replace(/÷/g,' divided ').replace(/×/g,' times ').replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+const SYN={rate:['per second','per unit time','how fast','speed'],energy:['work'],maximum:['greatest','largest','peak','most','biggest'],minimum:['least','smallest','lowest'],opposite:['reverse','against','opposing'],oppose:['against','resist','reduce'],constant:['same','fixed','steady','unchanging'],same:['equal','constant','identical'],divided:['per','over','ratio'],product:['multiplied','times'],ratio:['divided','over','per'],proportional:['linear','linearly'],slow:['reduce speed','lower speed'],decay:['disintegrat'],number:['amount','count'],total:['sum','overall']};
+function near(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;if(a.length===b.length)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));return a.length>b.length?a.slice(i+1)===b.slice(i):b.slice(i+1)===a.slice(i)}
+function hit(n,k){const T=n.split(' '),K=norm(k),one=w=>{const wn=norm(w);if(wn.includes(' '))return(' '+n).includes(' '+wn);return T.some(t=>t.startsWith(wn)||(wn.length>=5&&near(t.slice(0,wn.length),wn)))};return one(k)||(SYN[K]||[]).some(one)}
+function tchk(){const c=Q.cs[Q.i],n=norm($('#tx').value),td=Q.d==='td';if(!n)return;if(td){const h=c.k.filter(k=>hit(n,k)).length,f={l:.4,n:.6,s:.85}[S.o.str]||.6;Q.res=h>=Math.max(1,Math.ceil(c.k.length*f))}else{const t=norm(c.q);Q.res=n===t||(S.o.str!=='s'&&((n.length>3&&t.includes(n))||(t.length>=5&&near(n,t))))}Q.res?good():bad();render()}
+function tnext(){mark(Q.res)}
+function pick(i){if(Q.res!==null)return;const c=Q.cs[Q.i];Q.pick=i;Q.res=Q.op[i]===(Q.d==='td'?c.a:c.q);Q.res?good():bad();render();if(Q.ty!=='l'){tally(Q.res);setTimeout(()=>{Q.i++;nxt()},550)}else grade(c,Q.res)}
+function go(){Q.i++;nxt()}
+function tally(r){r?Q.ok++:Q.no++}
+function grade(c,r){const t=today(),s=S.c[c.id]||{b:0,d:t};if(!S.c[c.id])S.nw++;S.rv++;r?Q.ok++:Q.no++;s.b=r?Math.min(5,s.b+1):Math.max(1,s.b-1);s.d=t+(r?[1,2,4,8,16][s.b-1]:1);S.c[c.id]=s;if(!r)Q.cs.push(c);
+if(prog()>=G&&S.last!==t){S.st=(S.last===t-1?S.st:0)+1;S.last=t;toast('Daily goal done! 🔥 '+S.st+'-day streak');boom()}save();chk()}
+function mark(r){const c=Q.cs[Q.i];r?good():bad();grade(c,r);go()}
+function fin(){clearInterval(Q.iv);if(Q.ty==='sp'&&Q.ok>(S.best.sp||0)){S.best.sp=Q.ok;}if(Q.ty==='rc'){Q.time=(Date.now()-Q.t0)/1000+3*Q.no;if(S.best.rc==null||Q.time<S.best.rc)S.best.rc=Q.time}save();chk();boom();V='fin';render()}
+function quit(){if(Q)clearInterval(Q.iv);V='home';render()}
+function fins(){const m=Q.ty==='sp'?`<div class="big">${Q.ok} correct in 60 seconds</div><p class="q">Personal best: ${S.best.sp}</p>`:Q.ty==='rc'?`<div class="big">${Q.time.toFixed(1)}s</div><p class="q">${Q.ok} right, ${Q.no} wrong (3s penalty each). Best: ${S.best.rc.toFixed(1)}s</p>`:`<div class="big">Session complete 🎉</div><p class="q">${Q.ok} right, ${Q.no} missed. Missed cards come back tomorrow.</p>`;return`<div class="box">${m}</div><button class="btn" onclick="quit()">Back to home</button>`}
+function render(){$('#app').innerHTML=V==='home'?home():V==='add'?adder():V==='card'?card():fins();const t=$('#tx');if(t&&V==='card')t.focus()}
+theme();render();chk();
+</script></body></html>
